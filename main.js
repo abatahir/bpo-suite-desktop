@@ -85,12 +85,25 @@ function createWindow() {
     if (isMain && code !== -3) win.webContents.send('offline', { url, desc });
   });
   wc.on('did-finish-load', () => win.webContents.send('online'));
+  const sendNav = () => { const h = wc.navigationHistory; win.webContents.send('nav', { back: h.canGoBack(), forward: h.canGoForward() }); };
+  wc.on('did-navigate', sendNav); wc.on('did-navigate-in-page', sendNav); wc.on('did-finish-load', sendNav);
+  // Alt+Left / Alt+Right and the mouse back/forward buttons
+  wc.on('before-input-event', (e, input) => {
+    if (input.type === 'keyDown' && input.alt && input.key === 'ArrowLeft') { e.preventDefault(); if (wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack(); }
+    if (input.type === 'keyDown' && input.alt && input.key === 'ArrowRight') { e.preventDefault(); if (wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward(); }
+  });
+  win.on('app-command', (_e, cmd) => {
+    if (cmd === 'browser-backward' && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
+    if (cmd === 'browser-forward' && wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
+  });
 
   win.on('close', (e) => { if (!quitting && tray) { e.preventDefault(); win.hide(); } });
 }
 
 ipcMain.on('open-app', (_e, id) => openApp(id));
 ipcMain.on('install-update', () => { quitting = true; autoUpdater.quitAndInstall(); });
+ipcMain.on('back', () => { const h = view.webContents.navigationHistory; if (h.canGoBack()) h.goBack(); });
+ipcMain.on('forward', () => { const h = view.webContents.navigationHistory; if (h.canGoForward()) h.goForward(); });
 ipcMain.on('reload', () => view.webContents.reload());
 ipcMain.on('sign-out', async () => {
   await session.fromPartition('persist:bpo').clearStorageData({ storages: ['cookies', 'localstorage', 'sessionstorage', 'indexdb', 'cachestorage', 'serviceworkers'] });

@@ -9,9 +9,13 @@ html,body{margin:0;height:100%;background:#142036;color:#cfd8e6;font-family:Sego
 .sp{flex:1}
 #msg{display:none;background:#7a1f1f;color:#fff;border-radius:4px;padding:3px 8px;font-size:12px}
 button{background:transparent;color:#cfd8e6;border:1px solid #2c4166;border-radius:5px;padding:5px 12px;cursor:pointer;font:inherit}
+button:disabled{opacity:.35;cursor:default}
+button:disabled:hover{background:transparent;border-color:#2c4166;color:#cfd8e6}
 button:hover{background:#1f4fd8;border-color:#1f4fd8;color:#fff}
 </style></head><body>
 <div class="bar">
+  <button id="back" title="Back (Alt+Left)" disabled>&#8592; Back</button>
+  <button id="fwd" title="Forward (Alt+Right)" disabled>Forward &#8594;</button>
   <span class="title">BPO SUITE</span>
   <span id="msg">Can't reach the server. Check your internet, then press Reload.</span>
   <span class="sp"></span>
@@ -24,6 +28,9 @@ const msg=document.getElementById('msg');
 suite.on('offline',()=>{msg.style.display='inline-block'});suite.on('online',()=>{msg.style.display='none'});
 suite.on('update-ready',()=>{document.getElementById('upd').style.display='inline-block'});
 document.getElementById('upd').onclick=()=>suite.installUpdate();
+suite.on('nav',n=>{document.getElementById('back').disabled=!n.back;document.getElementById('fwd').disabled=!n.forward});
+document.getElementById('back').onclick=()=>suite.back();
+document.getElementById('fwd').onclick=()=>suite.forward();
 document.getElementById('reload').onclick=()=>suite.reload();
 document.getElementById('out').onclick=()=>suite.signOut();
 </script></body></html>
