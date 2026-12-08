@@ -3,25 +3,24 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
 <title>BPO Suite</title>
 <style>
-html,body{margin:0;height:100%;background:#142036;color:#cfd8e6;font-family:Segoe UI,system-ui,sans-serif;font-size:14px;user-select:none}
-.side{width:170px;height:100%;display:flex;flex-direction:column;padding-top:12px}
-.h{font-size:11px;letter-spacing:.08em;opacity:.6;padding:6px 16px}
-.item{padding:10px 16px;cursor:pointer}.item:hover{background:#1c2f4d}.item.on{background:#1f4fd8;color:#fff}
-.sp{flex:1}.foot .item{font-size:13px;opacity:.85}
-#msg{display:none;margin:8px;padding:8px;border-radius:6px;background:#7a1f1f;color:#fff;font-size:12px;line-height:1.4}
+html,body{margin:0;height:100%;background:#142036;color:#cfd8e6;font-family:Segoe UI,system-ui,sans-serif;font-size:13px;user-select:none;overflow:hidden}
+.bar{height:36px;display:flex;align-items:center;gap:6px;padding:0 10px}
+.title{font-weight:600;letter-spacing:.04em;opacity:.8;margin-right:8px}
+.sp{flex:1}
+#msg{display:none;background:#7a1f1f;color:#fff;border-radius:4px;padding:3px 8px;font-size:12px}
+button{background:transparent;color:#cfd8e6;border:1px solid #2c4166;border-radius:5px;padding:5px 12px;cursor:pointer;font:inherit}
+button:hover{background:#1f4fd8;border-color:#1f4fd8;color:#fff}
 </style></head><body>
-<div class="side">
-  <div class="h">BPO SUITE</div>
-  <div id="list"></div>
-  <div id="msg">Can't reach the server. Check your internet, then press Reload.</div>
-  <div class="sp"></div>
-  <div class="foot"><div class="item" id="reload">Reload</div><div class="item" id="out">Sign out</div></div>
+<div class="bar">
+  <span class="title">BPO SUITE</span>
+  <span id="msg">Can't reach the server. Check your internet, then press Reload.</span>
+  <span class="sp"></span>
+  <button id="reload" title="Reload this page">Reload</button>
+  <button id="out" title="Sign out of all BPO apps">Sign out</button>
 </div>
 <script>
-const list=document.getElementById('list'),msg=document.getElementById('msg');
-suite.on('apps',apps=>{list.innerHTML='';apps.forEach(a=>{const d=document.createElement('div');d.className='item';d.id='a-'+a.id;d.textContent=a.name;d.onclick=()=>suite.openApp(a.id);list.appendChild(d)})});
-suite.on('active',id=>{document.querySelectorAll('.item').forEach(e=>e.classList.remove('on'));const e=document.getElementById('a-'+id);if(e)e.classList.add('on')});
-suite.on('offline',()=>{msg.style.display='block'});suite.on('online',()=>{msg.style.display='none'});
+const msg=document.getElementById('msg');
+suite.on('offline',()=>{msg.style.display='inline-block'});suite.on('online',()=>{msg.style.display='none'});
 document.getElementById('reload').onclick=()=>suite.reload();
 document.getElementById('out').onclick=()=>suite.signOut();
 </script></body></html>

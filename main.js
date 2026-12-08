@@ -2,7 +2,7 @@
 const { app, BrowserWindow, WebContentsView, ipcMain, shell, session, Menu, Tray, nativeImage } = require('electron');
 const path = require('path');
 
-const SIDEBAR_W = 170;
+const BAR_H = 36; // slim top bar: Reload + Sign out (apps switch via the suite bar inside the sites)
 const APPS = [
   { id: 'dir', name: 'Directory',    url: 'https://bpoapps.io/' },
   { id: 'erp', name: 'ERP',          url: 'https://erp.bpoapps.io/' },
@@ -28,7 +28,7 @@ let win, view, tray, quitting = false, currentId = 'dir';
 function layout() {
   if (!win || !view) return;
   const [w, h] = win.getContentSize();
-  view.setBounds({ x: SIDEBAR_W, y: 0, width: Math.max(0, w - SIDEBAR_W), height: h });
+  view.setBounds({ x: 0, y: BAR_H, width: w, height: Math.max(0, h - BAR_H) });
 }
 
 function openApp(id, url) {
