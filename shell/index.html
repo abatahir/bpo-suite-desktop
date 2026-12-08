@@ -15,12 +15,15 @@ button:hover{background:#1f4fd8;border-color:#1f4fd8;color:#fff}
   <span class="title">BPO SUITE</span>
   <span id="msg">Can't reach the server. Check your internet, then press Reload.</span>
   <span class="sp"></span>
+  <button id="upd" style="display:none;background:#1f4fd8;border-color:#1f4fd8;color:#fff" title="Install the new version">Update ready: Restart</button>
   <button id="reload" title="Reload this page">Reload</button>
   <button id="out" title="Sign out of all BPO apps">Sign out</button>
 </div>
 <script>
 const msg=document.getElementById('msg');
 suite.on('offline',()=>{msg.style.display='inline-block'});suite.on('online',()=>{msg.style.display='none'});
+suite.on('update-ready',()=>{document.getElementById('upd').style.display='inline-block'});
+document.getElementById('upd').onclick=()=>suite.installUpdate();
 document.getElementById('reload').onclick=()=>suite.reload();
 document.getElementById('out').onclick=()=>suite.signOut();
 </script></body></html>

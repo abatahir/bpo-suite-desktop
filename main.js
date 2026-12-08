@@ -1,6 +1,7 @@
 // BPO Suite desktop shell. Loads the LIVE sites; contains no app code.
 const { app, BrowserWindow, WebContentsView, ipcMain, shell, session, Menu, Tray, nativeImage } = require('electron');
 const path = require('path');
+const { autoUpdater } = require('electron-updater');
 
 const BAR_H = 36; // slim top bar: Reload + Sign out (apps switch via the suite bar inside the sites)
 const APPS = [
@@ -89,6 +90,7 @@ function createWindow() {
 }
 
 ipcMain.on('open-app', (_e, id) => openApp(id));
+ipcMain.on('install-update', () => { quitting = true; autoUpdater.quitAndInstall(); });
 ipcMain.on('reload', () => view.webContents.reload());
 ipcMain.on('sign-out', async () => {
   await session.fromPartition('persist:bpo').clearStorageData({ storages: ['cookies', 'localstorage', 'sessionstorage', 'indexdb', 'cachestorage', 'serviceworkers'] });
@@ -118,9 +120,23 @@ else {
       ]));
       tray.on('click', () => { win.show(); win.focus(); });
     } catch { tray = null; }
+    setupAutoUpdate();
     const link = process.argv.find(a => a.startsWith('bpoapps://'));
     if (link) win.webContents.once('did-finish-load', () => handleDeepLink(link));
   });
   app.on('before-quit', () => { quitting = true; });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+}
+
+// Auto-update: checks on start and every 4 hours, downloads in the background,
+// then the top bar offers "Restart to update". (Only in the installed app.)
+function setupAutoUpdate() {
+  if (!app.isPackaged) return;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('update-downloaded', (info) => { if (win) win.webContents.send('update-ready', info.version); });
+  autoUpdater.on('error', () => {}); // never bother the user; try again later
+  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  setTimeout(check, 15000);
+  setInterval(check, 4 * 60 * 60 * 1000);
 }

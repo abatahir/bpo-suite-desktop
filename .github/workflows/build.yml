@@ -5,8 +5,8 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to attach the installer to'
-        default: 'v1.0.0'
+        description: 'Release tag (becomes the app version, e.g. v1.1.0)'
+        default: 'v1.1.0'
 jobs:
   build:
     runs-on: windows-latest
@@ -16,6 +16,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - name: Set app version from tag
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          npm version "${TAG#v}" --no-git-tag-version --allow-same-version
       - run: npm install
       - run: npm run dist
         env:
@@ -23,4 +28,8 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
-          files: dist/*.exe
+          prerelease: false
+          files: |
+            dist/*.exe
+            dist/*.exe.blockmap
+            dist/latest.yml
