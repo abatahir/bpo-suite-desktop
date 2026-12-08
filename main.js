@@ -5,7 +5,7 @@ const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 
 const BAR_H = 36; // slim top bar: Back/Forward, New session, Reload, Sign out
-const MAX_SESSIONS = 5;
+const MAX_SESSIONS = 8;
 const APPS = [
   { id: 'dir', name: 'Directory',    url: 'https://bpoapps.io/' },
   { id: 'erp', name: 'ERP',          url: 'https://erp.bpoapps.io/' },
@@ -28,7 +28,8 @@ function originOf(u) { try { return new URL(u).origin; } catch { return ''; } }
 const sessions = []; // { num, partition, win, view, pending, prompt }
 let tray = null, quitting = false, updateVersion = null;
 
-const partitionFor = (num) => (num === 1 ? 'persist:bpo' : 'persist:bpo-' + num);
+// Every window shares ONE profile, so the same user is signed in in all windows.
+const partitionFor = () => 'persist:bpo';
 const byShell = (wc) => sessions.find(s => s.win && !s.win.isDestroyed() && s.win.webContents === wc);
 const byView = (wc) => sessions.find(s => s.view && s.view.webContents === wc);
 const bySender = (wc) => byShell(wc) || byView(wc);
@@ -88,7 +89,7 @@ function createSession() {
   const s = { num, partition: partitionFor(num), pending: null, prompt: null };
   s.win = new BrowserWindow({
     width: 1360, height: 860, minWidth: 900, minHeight: 600,
-    title: num === 1 ? 'BPO Suite' : 'BPO Suite - Session ' + num,
+    title: num === 1 ? 'BPO Suite' : 'BPO Suite - Window ' + num,
     backgroundColor: '#0b1320', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
@@ -141,11 +142,11 @@ ipcMain.on('install-update', () => { quitting = true; autoUpdater.quitAndInstall
 ipcMain.on('back', (e) => { const s = bySender(e.sender); if (s) { const h = s.view.webContents.navigationHistory; if (h.canGoBack()) h.goBack(); } });
 ipcMain.on('forward', (e) => { const s = bySender(e.sender); if (s) { const h = s.view.webContents.navigationHistory; if (h.canGoForward()) h.goForward(); } });
 ipcMain.on('reload', (e) => { const s = bySender(e.sender); if (s) s.view.webContents.reload(); });
-ipcMain.on('new-session', () => { const s = createSession(); if (!s) { const p = primary(); if (p) p.win.webContents.send('toast', 'Maximum ' + MAX_SESSIONS + ' sessions open.'); } });
+ipcMain.on('new-session', () => { const s = createSession(); if (!s) { const p = primary(); if (p) p.win.webContents.send('toast', 'Maximum ' + MAX_SESSIONS + ' windows open.'); } });
 ipcMain.on('sign-out', async (e) => {
   const s = bySender(e.sender); if (!s) return;
   await session.fromPartition(s.partition).clearStorageData({ storages: ['cookies', 'localstorage', 'sessionstorage', 'indexdb', 'cachestorage', 'serviceworkers'] });
-  openApp(s, 'dir');
+  sessions.forEach(x => openApp(x, 'dir')); // shared sign-in: every window goes back to the sign-in page
 });
 ipcMain.on('forget-passwords', (e) => {
   const s = bySender(e.sender); if (!s) return;
@@ -153,7 +154,7 @@ ipcMain.on('forget-passwords', (e) => {
   for (const k of Object.keys(st.saved)) if (k.startsWith(s.partition + '|')) delete st.saved[k];
   for (const k of Object.keys(st.never)) if (k.startsWith(s.partition + '|')) delete st.never[k];
   saveStore();
-  s.win.webContents.send('toast', 'Saved passwords for this session were removed.');
+  s.win.webContents.send('toast', 'Saved passwords were removed.');
 });
 
 // ---------- IPC from the pages (password capture / autofill) ----------
@@ -213,7 +214,7 @@ else {
       tray.setToolTip('BPO Suite');
       tray.setContextMenu(Menu.buildFromTemplate([
         { label: 'Open BPO Suite', click: () => { const p = primary(); if (p) { p.win.show(); p.win.focus(); } } },
-        { label: 'New session', click: () => createSession() },
+        { label: 'New window', click: () => createSession() },
         { label: 'Quit', click: () => { quitting = true; app.quit(); } },
       ]));
       tray.on('click', () => { const p = primary(); if (p) { p.win.show(); p.win.focus(); } });

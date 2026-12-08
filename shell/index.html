@@ -26,14 +26,14 @@ button:hover{background:#1f4fd8;border-color:#1f4fd8;color:#fff}
   <span class="note" id="toast"></span>
   <span class="sp"></span>
   <button id="upd" class="primary" style="display:none" title="Install the new version">Update ready: Restart</button>
-  <button id="newsess" title="Open another window with its own separate sign-in">New session</button>
-  <button id="forget" title="Remove passwords saved in this session">Forget passwords</button>
+  <button id="newsess" title="Open another window (same sign-in)">New window</button>
+  <button id="forget" title="Remove saved passwords">Forget passwords</button>
   <button id="reload" title="Reload this page">Reload</button>
-  <button id="out" title="Sign out of all BPO apps in this window">Sign out</button>
+  <button id="out" title="Sign out of all BPO apps and windows">Sign out</button>
 </div>
 <script>
 const $=id=>document.getElementById(id);
-suite.on('info',i=>{$('title').textContent=i.num>1?'BPO SUITE · SESSION '+i.num:'BPO SUITE'});
+suite.on('info',i=>{$('title').textContent=i.num>1?'BPO SUITE · WINDOW '+i.num:'BPO SUITE'});
 suite.on('offline',()=>{$('msg').style.display='inline-block'});suite.on('online',()=>{$('msg').style.display='none'});
 suite.on('update-ready',()=>{$('upd').style.display='inline-block'});
 suite.on('nav',n=>{$('back').disabled=!n.back;$('fwd').disabled=!n.forward});
