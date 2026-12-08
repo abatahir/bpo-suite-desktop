@@ -231,7 +231,7 @@ else {
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 }
 
-// Auto-update: checks on start and every 4 hours, downloads in the background,
+// Auto-update: checks on start, every 10 minutes and on focus, downloads in the background,
 // then the top bar offers "Restart to update". (Only in the installed app.)
 function setupAutoUpdate() {
   if (!app.isPackaged) return;
@@ -239,7 +239,10 @@ function setupAutoUpdate() {
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on('update-downloaded', (info) => { updateVersion = info.version; sessions.forEach(s => s.win.webContents.send('update-ready', info.version)); });
   autoUpdater.on('error', () => {}); // silent in the background; the Check for updates button shows errors
-  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  // Updates may ship several times a day: check on start, every 10 minutes, and when a window is focused (at most every 2 minutes).
+  let last = 0;
+  const check = () => { last = Date.now(); autoUpdater.checkForUpdates().catch(() => {}); };
   setTimeout(check, 15000);
-  setInterval(check, 4 * 60 * 60 * 1000);
+  setInterval(check, 10 * 60 * 1000);
+  app.on('browser-window-focus', () => { if (Date.now() - last > 2 * 60 * 1000) check(); });
 }

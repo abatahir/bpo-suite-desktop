@@ -1,12 +1,13 @@
 name: Build Windows installer
 on:
   push:
-    tags: ['v*']
+    branches: [main]   # every push to main publishes a new version automatically (v1.3.<run number>)
+    paths-ignore: ['README.md']
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (becomes the app version, e.g. v1.1.0)'
-        default: 'v1.1.0'
+        description: 'Optional: force a release tag (e.g. v1.4.0). Empty = automatic.'
+        default: ''
 jobs:
   build:
     runs-on: windows-latest
@@ -19,7 +20,9 @@ jobs:
       - name: Set app version from tag
         shell: bash
         run: |
-          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          TAG="${{ github.event.inputs.tag }}"
+          if [ -z "$TAG" ]; then TAG="v1.3.${{ github.run_number }}"; fi
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
           npm version "${TAG#v}" --no-git-tag-version --allow-same-version
       - run: npm install
       - run: npm run dist
@@ -27,7 +30,8 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
           prerelease: false
           files: |
             dist/*.exe
