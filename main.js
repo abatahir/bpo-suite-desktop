@@ -1,5 +1,5 @@
 // BPO Suite desktop shell. Loads the LIVE sites; contains no app code.
-const { app, BrowserWindow, WebContentsView, ipcMain, shell, session, Menu, Tray, nativeImage, safeStorage } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, shell, session, Menu, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
@@ -26,7 +26,7 @@ function originOf(u) { try { return new URL(u).origin; } catch { return ''; } }
 
 // ---------- sessions (one window each, each with its OWN sign-in) ----------
 const sessions = []; // { num, partition, win, view, pending, prompt }
-let tray = null, quitting = false, updateVersion = null;
+let quitting = false, updateVersion = null;
 
 // Every window shares ONE profile, so the same user is signed in in all windows.
 const partitionFor = () => 'persist:bpo';
@@ -131,14 +131,17 @@ function createSession() {
     if (cmd === 'browser-forward' && wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
   });
 
-  s.win.on('close', (e) => { if (num === 1 && !quitting && tray) { e.preventDefault(); s.win.hide(); } });
   s.win.on('closed', () => { const i = sessions.indexOf(s); if (i >= 0) sessions.splice(i, 1); });
   return s;
 }
 
 // ---------- IPC from the top bar ----------
 ipcMain.on('open-app', (e, id) => { const s = bySender(e.sender); if (s) openApp(s, id); });
-ipcMain.on('install-update', () => { quitting = true; autoUpdater.quitAndInstall(); });
+ipcMain.on('install-update', () => {
+  quitting = true;
+  sessions.slice().forEach(x => { try { x.win.destroy(); } catch {} }); // close every window so nothing is left running
+  autoUpdater.quitAndInstall(true, true); // silent install, then reopen the app
+});
 ipcMain.on('back', (e) => { const s = bySender(e.sender); if (s) { const h = s.view.webContents.navigationHistory; if (h.canGoBack()) h.goBack(); } });
 ipcMain.on('forward', (e) => { const s = bySender(e.sender); if (s) { const h = s.view.webContents.navigationHistory; if (h.canGoForward()) h.goForward(); } });
 ipcMain.handle('check-update', async () => {
@@ -220,16 +223,6 @@ else {
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
     createSession();
-    try {
-      tray = new Tray(nativeImage.createEmpty());
-      tray.setToolTip('BPO Suite');
-      tray.setContextMenu(Menu.buildFromTemplate([
-        { label: 'Open BPO Suite', click: () => { const p = primary(); if (p) { p.win.show(); p.win.focus(); } } },
-        { label: 'New window', click: () => createSession() },
-        { label: 'Quit', click: () => { quitting = true; app.quit(); } },
-      ]));
-      tray.on('click', () => { const p = primary(); if (p) { p.win.show(); p.win.focus(); } });
-    } catch { tray = null; }
     setupAutoUpdate();
     const link = process.argv.find(a => a.startsWith('bpoapps://'));
     if (link) { const p = primary(); p.win.webContents.once('did-finish-load', () => handleDeepLink(link)); }
