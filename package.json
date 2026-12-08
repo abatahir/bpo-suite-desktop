@@ -31,7 +31,8 @@
     "nsis": {
       "oneClick": false,
       "perMachine": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "BPO-Suite-Setup-${version}.${ext}"
     },
     "protocols": [
       {
