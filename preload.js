@@ -5,6 +5,11 @@ contextBridge.exposeInMainWorld('suite', {
   installUpdate: () => ipcRenderer.send('install-update'),
   back: () => ipcRenderer.send('back'),
   forward: () => ipcRenderer.send('forward'),
+  newSession: () => ipcRenderer.send('new-session'),
+  forgetPasswords: () => ipcRenderer.send('forget-passwords'),
+  credSave: () => ipcRenderer.send('cred-save'),
+  credNever: () => ipcRenderer.send('cred-never'),
+  credDismiss: () => ipcRenderer.send('cred-dismiss'),
   signOut: () => ipcRenderer.send('sign-out'),
   on: (ch, cb) => ipcRenderer.on(ch, (_e, data) => cb(data)),
 });

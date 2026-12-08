@@ -4,33 +4,44 @@
 <title>BPO Suite</title>
 <style>
 html,body{margin:0;height:100%;background:#142036;color:#cfd8e6;font-family:Segoe UI,system-ui,sans-serif;font-size:13px;user-select:none;overflow:hidden}
-.bar{height:36px;display:flex;align-items:center;gap:6px;padding:0 10px}
-.title{font-weight:600;letter-spacing:.04em;opacity:.8;margin-right:8px}
+.bar{height:36px;display:flex;align-items:center;gap:6px;padding:0 10px;white-space:nowrap}
+.title{font-weight:600;letter-spacing:.04em;opacity:.8;margin:0 8px}
 .sp{flex:1}
-#msg{display:none;background:#7a1f1f;color:#fff;border-radius:4px;padding:3px 8px;font-size:12px}
+.note{display:none;border-radius:4px;padding:3px 8px;font-size:12px;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+#msg{background:#7a1f1f;color:#fff}#toast{background:#2c4166;color:#fff}
+#save{display:none;align-items:center;gap:6px;background:#1c2f4d;border-radius:5px;padding:2px 6px}
 button{background:transparent;color:#cfd8e6;border:1px solid #2c4166;border-radius:5px;padding:5px 12px;cursor:pointer;font:inherit}
 button:disabled{opacity:.35;cursor:default}
 button:disabled:hover{background:transparent;border-color:#2c4166;color:#cfd8e6}
 button:hover{background:#1f4fd8;border-color:#1f4fd8;color:#fff}
+.primary{background:#1f4fd8;border-color:#1f4fd8;color:#fff}
 </style></head><body>
 <div class="bar">
   <button id="back" title="Back (Alt+Left)" disabled>&#8592; Back</button>
   <button id="fwd" title="Forward (Alt+Right)" disabled>Forward &#8594;</button>
-  <span class="title">BPO SUITE</span>
-  <span id="msg">Can't reach the server. Check your internet, then press Reload.</span>
+  <span class="title" id="title">BPO SUITE</span>
+  <span id="save"><span id="savetxt"></span>
+    <button id="ysave" class="primary">Save</button><button id="nnever">Never</button><button id="xnot">Not now</button></span>
+  <span class="note" id="msg">Can't reach the server. Check your internet, then press Reload.</span>
+  <span class="note" id="toast"></span>
   <span class="sp"></span>
-  <button id="upd" style="display:none;background:#1f4fd8;border-color:#1f4fd8;color:#fff" title="Install the new version">Update ready: Restart</button>
+  <button id="upd" class="primary" style="display:none" title="Install the new version">Update ready: Restart</button>
+  <button id="newsess" title="Open another window with its own separate sign-in">New session</button>
+  <button id="forget" title="Remove passwords saved in this session">Forget passwords</button>
   <button id="reload" title="Reload this page">Reload</button>
-  <button id="out" title="Sign out of all BPO apps">Sign out</button>
+  <button id="out" title="Sign out of all BPO apps in this window">Sign out</button>
 </div>
 <script>
-const msg=document.getElementById('msg');
-suite.on('offline',()=>{msg.style.display='inline-block'});suite.on('online',()=>{msg.style.display='none'});
-suite.on('update-ready',()=>{document.getElementById('upd').style.display='inline-block'});
-document.getElementById('upd').onclick=()=>suite.installUpdate();
-suite.on('nav',n=>{document.getElementById('back').disabled=!n.back;document.getElementById('fwd').disabled=!n.forward});
-document.getElementById('back').onclick=()=>suite.back();
-document.getElementById('fwd').onclick=()=>suite.forward();
-document.getElementById('reload').onclick=()=>suite.reload();
-document.getElementById('out').onclick=()=>suite.signOut();
+const $=id=>document.getElementById(id);
+suite.on('info',i=>{$('title').textContent=i.num>1?'BPO SUITE · SESSION '+i.num:'BPO SUITE'});
+suite.on('offline',()=>{$('msg').style.display='inline-block'});suite.on('online',()=>{$('msg').style.display='none'});
+suite.on('update-ready',()=>{$('upd').style.display='inline-block'});
+suite.on('nav',n=>{$('back').disabled=!n.back;$('fwd').disabled=!n.forward});
+let tt;suite.on('toast',t=>{const e=$('toast');e.textContent=t;e.style.display='inline-block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',4000)});
+suite.on('save-prompt',p=>{$('savetxt').textContent=(p.update?'Update password for ':'Save password for ')+(p.user||'this login')+' on '+p.host+'?';$('save').style.display='inline-flex'});
+const hideSave=()=>{$('save').style.display='none'};
+$('ysave').onclick=()=>{suite.credSave();hideSave()};$('nnever').onclick=()=>{suite.credNever();hideSave()};$('xnot').onclick=()=>{suite.credDismiss();hideSave()};
+$('back').onclick=()=>suite.back();$('fwd').onclick=()=>suite.forward();
+$('upd').onclick=()=>suite.installUpdate();$('newsess').onclick=()=>suite.newSession();
+$('forget').onclick=()=>suite.forgetPasswords();$('reload').onclick=()=>suite.reload();$('out').onclick=()=>suite.signOut();
 </script></body></html>
