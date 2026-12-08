@@ -27,21 +27,25 @@ button:hover{background:#1f4fd8;border-color:#1f4fd8;color:#fff}
   <span class="sp"></span>
   <button id="upd" class="primary" style="display:none" title="Install the new version">Update ready: Restart</button>
   <button id="newsess" title="Open another window (same sign-in)">New window</button>
+  <button id="chk" title="Check for a new version now">Check updates</button>
   <button id="forget" title="Remove saved passwords">Forget passwords</button>
   <button id="reload" title="Reload this page">Reload</button>
   <button id="out" title="Sign out of all BPO apps and windows">Sign out</button>
 </div>
 <script>
 const $=id=>document.getElementById(id);
-suite.on('info',i=>{$('title').textContent=i.num>1?'BPO SUITE · WINDOW '+i.num:'BPO SUITE'});
+let ver='';suite.version().then(v=>{ver=' v'+v;$('title').textContent=$('title').textContent+ver});
+suite.on('info',i=>{$('title').textContent=(i.num>1?'BPO SUITE · WINDOW '+i.num:'BPO SUITE')+ver});
 suite.on('offline',()=>{$('msg').style.display='inline-block'});suite.on('online',()=>{$('msg').style.display='none'});
 suite.on('update-ready',()=>{$('upd').style.display='inline-block'});
 suite.on('nav',n=>{$('back').disabled=!n.back;$('fwd').disabled=!n.forward});
-let tt;suite.on('toast',t=>{const e=$('toast');e.textContent=t;e.style.display='inline-block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',4000)});
+let tt;function toast(t,ms){const e=$('toast');e.textContent=t;e.style.display='inline-block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',ms||4000)}
+suite.on('toast',t=>toast(t));
 suite.on('save-prompt',p=>{$('savetxt').textContent=(p.update?'Update password for ':'Save password for ')+(p.user||'this login')+' on '+p.host+'?';$('save').style.display='inline-flex'});
 const hideSave=()=>{$('save').style.display='none'};
 $('ysave').onclick=()=>{suite.credSave();hideSave()};$('nnever').onclick=()=>{suite.credNever();hideSave()};$('xnot').onclick=()=>{suite.credDismiss();hideSave()};
 $('back').onclick=()=>suite.back();$('fwd').onclick=()=>suite.forward();
 $('upd').onclick=()=>suite.installUpdate();$('newsess').onclick=()=>suite.newSession();
+$('chk').onclick=async()=>{toast('Checking...');toast(await suite.checkUpdate(),12000)};
 $('forget').onclick=()=>suite.forgetPasswords();$('reload').onclick=()=>suite.reload();$('out').onclick=()=>suite.signOut();
 </script></body></html>

@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('suite', {
   credSave: () => ipcRenderer.send('cred-save'),
   credNever: () => ipcRenderer.send('cred-never'),
   credDismiss: () => ipcRenderer.send('cred-dismiss'),
+  checkUpdate: () => ipcRenderer.invoke('check-update'),
+  version: () => ipcRenderer.invoke('app-version'),
   signOut: () => ipcRenderer.send('sign-out'),
   on: (ch, cb) => ipcRenderer.on(ch, (_e, data) => cb(data)),
 });

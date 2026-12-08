@@ -141,6 +141,17 @@ ipcMain.on('open-app', (e, id) => { const s = bySender(e.sender); if (s) openApp
 ipcMain.on('install-update', () => { quitting = true; autoUpdater.quitAndInstall(); });
 ipcMain.on('back', (e) => { const s = bySender(e.sender); if (s) { const h = s.view.webContents.navigationHistory; if (h.canGoBack()) h.goBack(); } });
 ipcMain.on('forward', (e) => { const s = bySender(e.sender); if (s) { const h = s.view.webContents.navigationHistory; if (h.canGoForward()) h.goForward(); } });
+ipcMain.handle('check-update', async () => {
+  if (!app.isPackaged) return 'Update check only works in the installed app.';
+  try {
+    const r = await autoUpdater.checkForUpdates();
+    const v = r && r.updateInfo && r.updateInfo.version;
+    if (updateVersion) return 'Update ' + updateVersion + ' is ready: click "Update ready: Restart".';
+    if (v && v !== app.getVersion()) return 'Found version ' + v + ', downloading in the background...';
+    return 'You are up to date (v' + app.getVersion() + ').';
+  } catch (e) { return 'Update check failed: ' + String((e && e.message) || e).slice(0, 160); }
+});
+ipcMain.handle('app-version', () => app.getVersion());
 ipcMain.on('reload', (e) => { const s = bySender(e.sender); if (s) s.view.webContents.reload(); });
 ipcMain.on('new-session', () => { const s = createSession(); if (!s) { const p = primary(); if (p) p.win.webContents.send('toast', 'Maximum ' + MAX_SESSIONS + ' windows open.'); } });
 ipcMain.on('sign-out', async (e) => {
@@ -234,7 +245,7 @@ function setupAutoUpdate() {
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on('update-downloaded', (info) => { updateVersion = info.version; sessions.forEach(s => s.win.webContents.send('update-ready', info.version)); });
-  autoUpdater.on('error', () => {}); // never bother the user; try again later
+  autoUpdater.on('error', () => {}); // silent in the background; the Check for updates button shows errors
   const check = () => autoUpdater.checkForUpdates().catch(() => {});
   setTimeout(check, 15000);
   setInterval(check, 4 * 60 * 60 * 1000);
